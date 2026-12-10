@@ -28,3 +28,6 @@ export const IconSpark = ({ size }: P) => (
 export const IconClock = ({ size = 14 }: P) => (
   <svg {...base(size)}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
 );
+export const IconList = ({ size }: P) => (
+  <svg {...base(size)}><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>
+);

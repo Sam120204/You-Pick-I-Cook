@@ -9,7 +9,7 @@ import { formatDinnerDate, type TonightResponse } from '@/lib/menu';
 
 export default function CookPage() {
   return (
-    <Shell wide icon={<IconPot />} title="Cook" subtitle="Tonight's order, live">
+    <Shell icon={<IconPot />} title="Cook" subtitle="Tonight's order, live">
       {({ householdId }) => <Cook householdId={householdId} />}
     </Shell>
   );
@@ -82,8 +82,7 @@ function Cook({ householdId }: { householdId: string }) {
 
       {!pick && (
         <div className="card card-pad" style={{ textAlign: 'center', padding: '40px 22px' }}>
-          <div style={{ fontSize: 48 }}>🍳</div>
-          <p className="display" style={{ fontSize: 28, margin: '8px 0' }}>No dinner picked <em>yet</em></p>
+          <p className="display" style={{ fontSize: 28, margin: '8px 0' }}>No dinner picked yet</p>
           <p className="muted">This screen updates the moment someone picks tonight&apos;s dish.</p>
           <Link className="btn" href="/tonight">View tonight&apos;s menu</Link>
         </div>
@@ -96,7 +95,7 @@ function Cook({ householdId }: { householdId: string }) {
             <img src={m.photo} alt="" />
             <div className="shade" />
             <div className="text">
-              <span className="tag coral">{flash ? '✨ Just updated' : pick.custom_name ? 'Custom request' : 'Tonight’s order'}</span>
+              <span className="tag coral">{flash ? 'Just updated' : pick.custom_name ? 'Custom request' : 'Tonight’s order'}</span>
               <h1>{recipe?.title ?? pick.custom_name}</h1>
             </div>
           </div>
@@ -131,7 +130,7 @@ function Cook({ householdId }: { householdId: string }) {
               </section>
             </div>
           ) : (
-            <p className="muted">This dish isn&apos;t in the cookbook. Cook it your way!</p>
+            <p className="muted">Special request, not in the cookbook.</p>
           )}
           <p className="muted small" style={{ marginTop: 16 }}>
             Updated {new Date(pick.updated_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · <Link href="/tonight">Change dinner</Link>

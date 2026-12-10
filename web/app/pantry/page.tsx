@@ -219,7 +219,7 @@ function Pantry() {
       {review && (
         <section aria-labelledby="review-h">
           <div className="section-title">
-            <h2 id="review-h">🧾 Review groceries</h2>
+            <h2 id="review-h">Review groceries</h2>
             <button className="pill" onClick={() => setReview(null)}>Cancel</button>
           </div>
           <p className="muted small" style={{ marginTop: -4 }}>Uncheck anything you didn&apos;t buy. Rename items to match your recipes.</p>

@@ -1,28 +1,20 @@
 'use client';
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Shell } from '@/components/Shell';
-import { IconClock, IconClose, IconMenu, IconSpark } from '@/components/Icons';
+import { IconClock, IconClose, IconMenu } from '@/components/Icons';
 import { api } from '@/lib/client';
 import { dishMeta } from '@/lib/photos';
 import { formatDinnerDate, inventoryLine, listJoin, type DinnerPick, type RankedRecipe, type TonightResponse } from '@/lib/menu';
 
 export default function TonightPage() {
   return (
-    <Shell icon={<IconMenu />} title="Tonight's menu" subtitle="You pick, I cook">
+    <Shell icon={<IconMenu />} title="Menu" subtitle="You pick, I cook">
       {() => <Tonight />}
     </Shell>
   );
 }
 
 const QUICK_NOTES = ['A little less oil', 'Extra spicy', 'Not too salty', 'Big portion', 'Extra veggies'];
-
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 11) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
-}
 
 type Sheet = { kind: 'dish'; recipe: RankedRecipe } | { kind: 'custom' } | null;
 
@@ -31,6 +23,7 @@ function Tonight() {
   const [loadError, setLoadError] = useState('');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState('');
+  const [mode, setMode] = useState<'hers' | 'healthy'>('hers');
 
   const load = useCallback(async () => {
     try {
@@ -60,72 +53,64 @@ function Tonight() {
   const onSaved = (p: DinnerPick, title: string) => {
     setData({ ...data, pick: p });
     setSheet(null);
-    setToast(`Tonight's pick saved: ${title}. The cook can see it now.`);
+    setToast(`Tonight's pick saved: ${title}.`);
   };
+
+  const list = mode === 'healthy' ? data.recipes.filter((r) => dishMeta(r.title).healthy) : data.recipes;
 
   return (
     <>
-      <p className="kicker">{greeting()} · {formatDinnerDate(data.date)}</p>
-      <h2 className="display">What should I cook <em>tonight?</em></h2>
-
-      {pick ? (
-        <button className="hero-pick" style={{ border: 0, padding: 0, width: '100%', textAlign: 'left', cursor: 'pointer' }}
-          onClick={() => setSheet(pickedRecipe ? { kind: 'dish', recipe: pickedRecipe } : { kind: 'custom' })}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={dishMeta(pickedRecipe?.title ?? '').photo} alt="" />
-          <span className="over"><span className="tag coral">✓ Tonight&apos;s pick</span>{pick.custom_name && <span className="tag sun">Custom request</span>}</span>
-          <span className="body" style={{ display: 'block' }}>
-            <h3>{pickedRecipe?.title ?? pick.custom_name}</h3>
-            {pick.note ? <span className="note-quote" style={{ display: 'block' }}>“{pick.note}”</span> : <span className="muted small">No note. Tap to add one or change dinner.</span>}
-          </span>
-        </button>
-      ) : (
-        <div className="quick-row">
-          <button className="quick coral" onClick={() => ready.length && setSheet({ kind: 'dish', recipe: ready[Math.floor(Math.random() * ready.length)] })} disabled={!ready.length}>
-            <span className="emoji">🎲</span>
-            <div><b>Surprise me</b><br /><span>A random dish you can cook now →</span></div>
-          </button>
-          <button className="quick mint" onClick={() => setSheet({ kind: 'custom' })}>
-            <span className="emoji">💭</span>
-            <div><b>Craving something?</b><br /><span>Ask for any dish →</span></div>
-          </button>
-        </div>
-      )}
-
-      <div className="section-title">
-        <h2><span style={{ color: 'var(--mint)' }}>●</span> Ready to cook</h2>
-        <span className="count">{ready.length} dishes</span>
-      </div>
-      <div className="dish-grid">
-        {ready.map((r) => <DishCard key={r.id} recipe={r} picked={pick?.recipe_id === r.id} onOpen={() => setSheet({ kind: 'dish', recipe: r })} />)}
-        {ready.length === 0 && <p className="muted small">Nothing is fully stocked. <Link href="/pantry">Update the pantry</Link>.</p>}
-      </div>
-
-      {needs.length > 0 && (
-        <>
-          <div className="section-title">
-            <h2><span style={{ color: 'var(--coral)' }}>●</span> Needs a quick shop</h2>
-            <span className="count">{needs.length}</span>
-          </div>
-          {needs.map((r) => (
-            <button key={r.id} className="row-card" onClick={() => setSheet({ kind: 'dish', recipe: r })}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={dishMeta(r.title).photo} alt="" />
-              <span className="grow">
-                <b style={{ display: 'block' }}>{r.title}</b>
-                <span className="tag coral" style={{ marginTop: 6 }}>{inventoryLine(r.missing)}</span>
-              </span>
-            </button>
-          ))}
-        </>
-      )}
+      <p className="kicker">{formatDinnerDate(data.date)}</p>
+      <h2 className="display">What&apos;s for dinner?</h2>
 
       {pick && (
-        <button className="row-card" style={{ marginTop: 16 }} onClick={() => setSheet({ kind: 'custom' })}>
-          <span style={{ fontSize: 28, width: 64, textAlign: 'center' }}>💭</span>
-          <span className="grow"><b style={{ display: 'block' }}>Craving something else?</b><span className="muted small">Ask for any dish, even one that isn&apos;t in the cookbook</span></span>
+        <button className="row-card" style={{ marginBottom: 16 }}
+          onClick={() => setSheet(pickedRecipe ? { kind: 'dish', recipe: pickedRecipe } : { kind: 'custom' })}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {pickedRecipe ? <img src={dishMeta(pickedRecipe.title).photo} alt="" /> : null}
+          <span className="grow">
+            <span className="small muted" style={{ display: 'block' }}>Tonight&apos;s pick{pick.custom_name ? ' · special request' : ''}</span>
+            <b style={{ display: 'block', fontSize: 17 }}>{pickedRecipe?.title ?? pick.custom_name}</b>
+            {pick.note && <span className="small" style={{ display: 'block', marginTop: 2 }}>“{pick.note}”</span>}
+          </span>
+          <span className="small" style={{ color: 'var(--coral-deep)', fontWeight: 700 }}>Change</span>
         </button>
       )}
+
+      <div className="seg" role="tablist" aria-label="How to choose">
+        <button role="tab" aria-selected={mode === 'hers'} onClick={() => setMode('hers')}>Her pick</button>
+        <button role="tab" aria-selected={mode === 'healthy'} onClick={() => setMode('healthy')}>Healthy</button>
+      </div>
+      <p className="muted small" style={{ margin: '10px 2px 14px' }}>
+        {mode === 'hers' ? 'Anything from the cookbook. Tap a dish to pick it.' : 'Lighter dishes built on vegetables and protein, following Canada’s Food Guide plate.'}
+      </p>
+
+      <div className="dish-list">
+        {list.map((r) => {
+          const m = dishMeta(r.title);
+          const isPicked = pick?.recipe_id === r.id;
+          return (
+            <button key={r.id} className={`row-card${isPicked ? ' picked' : ''}`} onClick={() => setSheet({ kind: 'dish', recipe: r })}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={m.photo} alt="" />
+              <span className="grow">
+                <b style={{ display: 'block' }}>{r.title}</b>
+                <span className="small muted" style={{ display: 'block' }}>{m.minutes} min{mode === 'healthy' && m.healthy ? ` · ${m.healthy}` : ''}</span>
+                <span className={`small ${r.missing.length ? 'warn' : 'ok'}`} style={{ display: 'block', fontWeight: 600 }}>
+                  {isPicked ? 'Picked for tonight' : inventoryLine(r.missing)}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+        <button className="row-card" onClick={() => setSheet({ kind: 'custom' })}>
+          <span className="grow">
+            <b style={{ display: 'block' }}>Something else</b>
+            <span className="small muted">Ask for a dish that isn&apos;t in the cookbook</span>
+          </span>
+          <span className="small" style={{ color: 'var(--coral-deep)', fontWeight: 700 }}>Ask</span>
+        </button>
+      </div>
 
       {sheet?.kind === 'dish' && (
         <DishSheet recipe={sheet.recipe} current={pick?.recipe_id === sheet.recipe.id ? pick : null} onClose={() => setSheet(null)} onSaved={(p) => onSaved(p, sheet.recipe.title)} />
@@ -268,7 +253,7 @@ function CustomSheet({ current, onClose, onSaved }: { current: DinnerPick | null
   const { saving, err, save } = useSave(onSaved);
   return (
     <SheetFrame onClose={onClose} label="Ask for something else">
-      <h2><IconSpark /> Craving something?</h2>
+      <h2>Something else</h2>
       <p className="muted small" style={{ marginTop: 0 }}>Name any dish. The cook will see it&apos;s a custom request.</p>
       <label className="label" htmlFor="custom-name">Dish</label>
       <input id="custom-name" className="input" maxLength={120} placeholder="Pork and chive dumplings" value={name} onChange={(e) => setName(e.target.value)} />

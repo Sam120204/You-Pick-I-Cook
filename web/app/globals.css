@@ -264,3 +264,20 @@ textarea.input { min-height: 84px; resize: vertical; }
 .credits { color: var(--muted); font-size: 11px; text-align: center; margin: 28px 0 0; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Calmer pass ---------- */
+.btn, .btn.mint, .scan-card { box-shadow: none; }
+.app.wide { max-width: 480px; }
+.display { font-size: 28px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: #f1ebe4; border-radius: 14px; padding: 4px; }
+.seg button { min-height: 42px; border: 0; border-radius: 11px; background: transparent; font-weight: 700; color: var(--muted); cursor: pointer; }
+.seg button[aria-selected='true'] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(31,26,23,.12); }
+.dish-list { display: flex; flex-direction: column; gap: 10px; }
+.dish-list .row-card + .row-card { margin-top: 0; }
+.row-card { box-shadow: none; }
+.row-card.picked { border-color: var(--coral); box-shadow: 0 0 0 1px var(--coral); }
+.ok { color: #2f8e77; }
+.warn { color: var(--coral-deep); }
+.list-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 4px; border-bottom: 1px solid var(--line); }
+.list-row:last-child { border-bottom: 0; }
+.list-row .grow { flex: 1; }

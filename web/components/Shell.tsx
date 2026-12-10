@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/client';
-import { IconBasket, IconLogout, IconMenu, IconPot } from './Icons';
+import { IconBasket, IconList, IconLogout, IconMenu, IconPot } from './Icons';
 
 type State =
   | { kind: 'loading' }
@@ -14,6 +14,7 @@ type State =
 
 const TABS = [
   { href: '/tonight', label: 'Menu', Icon: IconMenu },
+  { href: '/list', label: 'List', Icon: IconList },
   { href: '/pantry', label: 'Pantry', Icon: IconBasket },
   { href: '/cook', label: 'Cook', Icon: IconPot },
 ];
@@ -124,14 +125,14 @@ export function Shell({
         {state.kind === 'loading' && <p className="muted">Opening the kitchen…</p>}
         {state.kind === 'signed-out' && (
           <div className="card card-pad" style={{ marginTop: 12 }}>
-            <p className="display" style={{ fontSize: 26 }}>Your kitchen is <em>private</em>.</p>
+            <p className="display" style={{ fontSize: 26 }}>Sign in to your kitchen</p>
             <p className="muted">Sign in to see your household&apos;s menu, pantry and tonight&apos;s pick.</p>
             <Link className="btn block" href="/signin">Sign in</Link>
           </div>
         )}
         {state.kind === 'no-household' && (
           <div className="card card-pad" style={{ marginTop: 12 }}>
-            <p className="display" style={{ fontSize: 26 }}>Pull up a <em>chair</em>.</p>
+            <p className="display" style={{ fontSize: 26 }}>Join a kitchen</p>
             <p className="muted">Signed in as {state.session.user.email}. Join the demo kitchen to share one pantry and one menu.</p>
             <button className="btn block" onClick={join} disabled={joining}>{joining ? 'Joining…' : 'Join the demo kitchen'}</button>
           </div>
