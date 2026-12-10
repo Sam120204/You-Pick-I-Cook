@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/client';
+import { IconBasket, IconLogout, IconMenu, IconPot } from './Icons';
 
 type State =
   | { kind: 'loading' }
@@ -11,36 +12,56 @@ type State =
   | { kind: 'no-household'; session: Session }
   | { kind: 'ready'; session: Session; householdId: string };
 
-export function TopBar({ signedIn }: { signedIn: boolean }) {
+const TABS = [
+  { href: '/tonight', label: 'Menu', Icon: IconMenu },
+  { href: '/pantry', label: 'Pantry', Icon: IconBasket },
+  { href: '/cook', label: 'Cook', Icon: IconPot },
+];
+
+export function TabBar() {
   const path = usePathname();
-  const router = useRouter();
-  const links = [
-    { href: '/tonight', label: 'Tonight' },
-    { href: '/pantry', label: 'Pantry' },
-    { href: '/cook', label: 'Cook' },
-  ];
   return (
-    <header className="topbar">
-      <Link href="/" className="brand">You Pick, I Cook</Link>
-      <nav className="nav" aria-label="Main">
-        {links.map((l) => (
-          <Link key={l.href} href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</Link>
+    <nav className="tabbar" aria-label="Main">
+      <div className="tabbar-inner">
+        {TABS.map(({ href, label, Icon }) => (
+          <Link key={href} href={href} className="tab" aria-current={path === href ? 'page' : undefined}>
+            <span className="tab-ico"><Icon /></span>
+            {label}
+          </Link>
         ))}
-        {signedIn ? (
-          <button
-            className="linkbtn"
-            onClick={async () => {
-              await supabase.auth.signOut();
-              router.push('/');
-            }}
-          >
-            Sign out
-          </button>
-        ) : (
-          <Link href="/signin">Sign in</Link>
-        )}
-      </nav>
+      </div>
+    </nav>
+  );
+}
+
+export function Header({ icon, title, subtitle, right }: { icon: React.ReactNode; title: string; subtitle: string; right?: React.ReactNode }) {
+  return (
+    <header className="header">
+      <span className="header-icon">{icon}</span>
+      <div>
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+      </div>
+      <span className="spacer" />
+      {right}
     </header>
+  );
+}
+
+function SignOut() {
+  const router = useRouter();
+  return (
+    <button
+      className="icon-btn"
+      aria-label="Sign out"
+      title="Sign out"
+      onClick={async () => {
+        await supabase.auth.signOut();
+        router.push('/');
+      }}
+    >
+      <IconLogout size={19} />
+    </button>
   );
 }
 
@@ -48,9 +69,15 @@ export function TopBar({ signedIn }: { signedIn: boolean }) {
 export function Shell({
   children,
   wide,
+  icon,
+  title,
+  subtitle,
 }: {
   children: (ctx: { householdId: string; session: Session }) => React.ReactNode;
   wide?: boolean;
+  icon: React.ReactNode;
+  title: string;
+  subtitle: string;
 }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [joining, setJoining] = useState(false);
@@ -65,10 +92,7 @@ export function Shell({
       .order('joined_at')
       .limit(1)
       .maybeSingle();
-    if (error) {
-      setError(error.message);
-      return;
-    }
+    if (error) return setError(error.message);
     if (!data) return setState({ kind: 'no-household', session });
     setState({ kind: 'ready', session, householdId: data.household_id });
   }
@@ -95,28 +119,27 @@ export function Shell({
 
   return (
     <>
-      <TopBar signedIn={signedIn} />
-      <main className={`page${wide ? ' wide' : ''}`}>
-        {state.kind === 'loading' && <p className="hint">Opening the kitchen…</p>}
+      <div className={`app${wide ? ' wide' : ''}`}>
+        <Header icon={icon} title={title} subtitle={subtitle} right={signedIn ? <SignOut /> : undefined} />
+        {state.kind === 'loading' && <p className="muted">Opening the kitchen…</p>}
         {state.kind === 'signed-out' && (
-          <section>
-            <h1>Sign in to your kitchen</h1>
-            <p className="lede">Your household&apos;s menu, pantry and tonight&apos;s pick are private.</p>
-            <Link className="btn" href="/signin">Sign in</Link>
-          </section>
+          <div className="card card-pad" style={{ marginTop: 12 }}>
+            <p className="display" style={{ fontSize: 26 }}>Your kitchen is <em>private</em>.</p>
+            <p className="muted">Sign in to see your household&apos;s menu, pantry and tonight&apos;s pick.</p>
+            <Link className="btn block" href="/signin">Sign in</Link>
+          </div>
         )}
         {state.kind === 'no-household' && (
-          <section>
-            <h1>Join a kitchen</h1>
-            <p className="lede">You&apos;re signed in as {state.session.user.email}. Join the demo household to share a pantry and menu.</p>
-            <button className="btn" onClick={join} disabled={joining}>
-              {joining ? 'Joining…' : 'Join the demo kitchen'}
-            </button>
-          </section>
+          <div className="card card-pad" style={{ marginTop: 12 }}>
+            <p className="display" style={{ fontSize: 26 }}>Pull up a <em>chair</em>.</p>
+            <p className="muted">Signed in as {state.session.user.email}. Join the demo kitchen to share one pantry and one menu.</p>
+            <button className="btn block" onClick={join} disabled={joining}>{joining ? 'Joining…' : 'Join the demo kitchen'}</button>
+          </div>
         )}
-        {error && <p className="status err" role="alert">{error}</p>}
+        {error && <p className="err" role="alert">{error}</p>}
         {state.kind === 'ready' && children({ householdId: state.householdId, session: state.session })}
-      </main>
+      </div>
+      <TabBar />
     </>
   );
 }

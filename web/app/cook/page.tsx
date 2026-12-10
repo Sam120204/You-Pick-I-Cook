@@ -2,27 +2,40 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Shell } from '@/components/Shell';
+import { IconClock, IconPot } from '@/components/Icons';
 import { api, supabase } from '@/lib/client';
+import { dishMeta } from '@/lib/photos';
 import { formatDinnerDate, type TonightResponse } from '@/lib/menu';
 
 export default function CookPage() {
-  return <Shell wide>{({ householdId }) => <Cook householdId={householdId} />}</Shell>;
+  return (
+    <Shell wide icon={<IconPot />} title="Cook" subtitle="Tonight's order, live">
+      {({ householdId }) => <Cook householdId={householdId} />}
+    </Shell>
+  );
 }
 
 function Cook({ householdId }: { householdId: string }) {
   const [data, setData] = useState<TonightResponse | null>(null);
   const [err, setErr] = useState('');
   const [live, setLive] = useState<'connecting' | 'live' | 'offline'>('connecting');
+  const [flash, setFlash] = useState(false);
   const latest = useRef(0);
+  const lastStamp = useRef<string | null>(null);
 
   const refetch = useCallback(async () => {
     const ticket = ++latest.current;
     try {
       const next = await api<TonightResponse>('/api/tonight');
-      if (ticket === latest.current) {
-        setData(next);
-        setErr('');
+      if (ticket !== latest.current) return;
+      const stamp = next.pick?.updated_at ?? null;
+      if (lastStamp.current !== null && stamp && stamp !== lastStamp.current) {
+        setFlash(true);
+        setTimeout(() => setFlash(false), 3000);
       }
+      lastStamp.current = stamp ?? '';
+      setData(next);
+      setErr('');
     } catch (e) {
       setErr((e as Error).message);
     }
@@ -32,11 +45,7 @@ function Cook({ householdId }: { householdId: string }) {
     refetch();
     const channel = supabase
       .channel(`dinner-picks:${householdId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'dinner_picks', filter: `household_id=eq.${householdId}` },
-        () => refetch(),
-      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'dinner_picks', filter: `household_id=eq.${householdId}` }, () => refetch())
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           setLive('live');
@@ -46,70 +55,90 @@ function Cook({ householdId }: { householdId: string }) {
           setLive('offline');
         }
       });
-
     const onVisible = () => document.visibilityState === 'visible' && refetch();
-    const onOnline = () => refetch();
     document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('focus', onOnline);
+    window.addEventListener('online', refetch);
+    window.addEventListener('focus', refetch);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('focus', onOnline);
+      window.removeEventListener('online', refetch);
+      window.removeEventListener('focus', refetch);
       supabase.removeChannel(channel);
     };
   }, [householdId, refetch]);
 
-  if (!data) return err ? <p className="status err" role="alert">{err}</p> : <p className="hint">Checking tonight&apos;s order…</p>;
+  if (!data) return err ? <p className="err" role="alert">{err}</p> : <p className="muted">Checking tonight&apos;s order…</p>;
 
   const pick = data.pick;
   const recipe = pick?.recipe_id ? data.recipes.find((r) => r.id === pick.recipe_id) : undefined;
-  const liveLabel = live === 'live' ? 'Live — updates appear automatically' : live === 'offline' ? 'Reconnecting… showing the last saved dinner' : 'Connecting…';
+  const m = dishMeta(recipe?.title ?? '');
 
   return (
     <>
-      <p className="eyebrow">Cooking for {formatDinnerDate(data.date)} · <span className="live">{liveLabel}</span></p>
+      <p className="kicker" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>Cooking for {formatDinnerDate(data.date)}</span>
+        <span className={`live-dot${live === 'live' ? '' : ' off'}`}>{live === 'live' ? 'Live' : live === 'offline' ? 'Reconnecting…' : 'Connecting…'}</span>
+      </p>
+
       {!pick && (
-        <section>
-          <h1 className="cook-title">No dinner picked yet</h1>
-          <p className="lede">When someone picks tonight&apos;s dish, it will appear here.</p>
+        <div className="card card-pad" style={{ textAlign: 'center', padding: '40px 22px' }}>
+          <div style={{ fontSize: 48 }}>🍳</div>
+          <p className="display" style={{ fontSize: 28, margin: '8px 0' }}>No dinner picked <em>yet</em></p>
+          <p className="muted">This screen updates the moment someone picks tonight&apos;s dish.</p>
           <Link className="btn" href="/tonight">View tonight&apos;s menu</Link>
-        </section>
+        </div>
       )}
+
       {pick && (
         <article aria-live="polite">
-          <h1 className="cook-title">{recipe?.title ?? pick.custom_name}</h1>
-          {pick.custom_name && <p className="hint">Custom request — not in the cookbook</p>}
-          {pick.note ? <p className="cook-note">“{pick.note}”</p> : <p className="lede">No note this time.</p>}
-          {recipe && (
+          <div className="cook-hero" style={flash ? { outline: '4px solid var(--coral)' } : undefined}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={m.photo} alt="" />
+            <div className="shade" />
+            <div className="text">
+              <span className="tag coral">{flash ? '✨ Just updated' : pick.custom_name ? 'Custom request' : 'Tonight’s order'}</span>
+              <h1>{recipe?.title ?? pick.custom_name}</h1>
+            </div>
+          </div>
+
+          <div className="cook-note">
+            <span className="who">A note for you</span>
+            <p>{pick.note ? `“${pick.note}”` : 'No special requests tonight.'}</p>
+          </div>
+
+          {recipe ? (
             <div className="cook-grid">
-              <section>
-                <h2>Ingredients</h2>
-                <p className="hint">Serves {recipe.servings}</p>
-                <ul className="ing-list">
+              <section className="card card-pad">
+                <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>Ingredients</h2>
+                <p className="muted small" style={{ margin: '0 0 8px', display: 'flex', gap: 6, alignItems: 'center' }}>
+                  Serves {recipe.servings} · <IconClock /> {m.minutes} min
+                </p>
+                <ul className="check-list">
                   {recipe.ingredients.map((i) => (
-                    <li key={i.id} className={i.on_hand ? '' : 'out'}>
-                      <span>{i.name}{i.on_hand ? '' : ' — buy first'}</span>
-                      <span className="hint">{i.amount}</span>
+                    <li key={i.id}>
+                      <label>
+                        <input type="checkbox" className="check" />
+                        <span>{i.name}{i.on_hand ? '' : <span className="tag coral" style={{ marginLeft: 6 }}>buy first</span>}</span>
+                        <span className="amt">{i.amount}</span>
+                      </label>
                     </li>
                   ))}
                 </ul>
               </section>
-              <section>
-                <h2>Steps</h2>
-                <ol className="steps" style={{ fontSize: 'var(--text-l)' }}>
-                  {recipe.steps.map((s, idx) => <li key={idx}>{s}</li>)}
-                </ol>
+              <section className="card card-pad">
+                <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>Steps</h2>
+                <ol className="step-list">{recipe.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
               </section>
             </div>
+          ) : (
+            <p className="muted">This dish isn&apos;t in the cookbook. Cook it your way!</p>
           )}
-          <p className="hint" style={{ marginTop: 'var(--space-5)' }}>
-            Updated {new Date(pick.updated_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} ·{' '}
-            <Link href="/tonight">Change dinner</Link>
+          <p className="muted small" style={{ marginTop: 16 }}>
+            Updated {new Date(pick.updated_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · <Link href="/tonight">Change dinner</Link>
           </p>
         </article>
       )}
-      {err && <p className="status err" role="alert">{err}</p>}
+      {err && <p className="err" role="alert">{err}</p>}
     </>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Shell } from '@/components/Shell';
+import { IconBasket, IconCamera } from '@/components/Icons';
 import { api } from '@/lib/client';
 import { listJoin } from '@/lib/menu';
 
@@ -9,7 +10,11 @@ type ReviewRow = { key: string; label: string; name: string; ingredientId: strin
 type ConfirmResult = { items: PantryEntry[]; newly_ready: string[] };
 
 export default function PantryPage() {
-  return <Shell>{() => <Pantry />}</Shell>;
+  return (
+    <Shell icon={<IconBasket />} title="Pantry" subtitle="What's on our shelves">
+      {() => <Pantry />}
+    </Shell>
+  );
 }
 
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif'];
@@ -170,123 +175,125 @@ function Pantry() {
 
   return (
     <>
-      <h1>Pantry</h1>
-      <p className="lede">What&apos;s in the kitchen right now.</p>
-
-      {flash && <p className="status ok" role="status">{flash}</p>}
-      {err && <p className="status err" role="alert">{err}</p>}
+      {flash && <div className="toast" role="status" onAnimationEnd={() => setTimeout(() => setFlash(''), 2600)}>{flash}</div>}
+      {err && <p className="err" role="alert">{err}</p>}
 
       {!review && (
-        <section aria-labelledby="scan-h">
-          <h2 id="scan-h" className="visually-hidden">Add groceries</h2>
-          <div className="row-actions">
-            <button className="btn" onClick={() => fileRef.current?.click()}>Scan receipt</button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              hidden
-              onChange={(e) => {
-                choosePhoto(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
-          </div>
-          {photo && (
-            <div>
+        <section aria-label="Add groceries" style={{ marginTop: 6 }}>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={(e) => {
+              choosePhoto(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          {!photo ? (
+            <button className="scan-card" onClick={() => fileRef.current?.click()}>
+              <span className="ico"><IconCamera size={26} /></span>
+              <span><b>Scan receipt</b><span>Snap your grocery receipt and we&apos;ll stock the pantry</span></span>
+            </button>
+          ) : (
+            <div className="card card-pad">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="thumb" src={photo.url} alt="Receipt photo preview" />
-              <div className="row-actions">
-                <button className="btn" onClick={readReceipt} disabled={reading}>{reading ? 'Reading receipt…' : 'Read receipt'}</button>
-                <button className="btn secondary" onClick={() => fileRef.current?.click()} disabled={reading}>Retake</button>
+              <img className="thumb" style={{ marginTop: 0 }} src={photo.url} alt="Receipt photo preview" />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <button className="btn ghost" onClick={() => fileRef.current?.click()} disabled={reading}>Retake</button>
+                <button className="btn" onClick={readReceipt} disabled={reading}>{reading ? 'Reading…' : 'Read receipt'}</button>
               </div>
             </div>
           )}
-          {photoErr && <p className="status err" role="alert">{photoErr}</p>}
+          {photoErr && <p className="err" role="alert">{photoErr}</p>}
 
-          <form onSubmit={addByHand} style={{ marginBottom: 'var(--space-5)' }}>
-            <label className="field" htmlFor="hand">Add by hand</label>
-            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-              <input id="hand" type="text" placeholder="Scallions" maxLength={60} value={handName} onChange={(e) => setHandName(e.target.value)} />
-              <button className="btn" type="submit" disabled={!handName.trim()}>Add</button>
-            </div>
+          <form onSubmit={addByHand} className="add-row">
+            <label htmlFor="hand" className="visually-hidden">Add by hand</label>
+            <input id="hand" className="input" type="text" placeholder="Add by hand, e.g. Scallions" maxLength={60} value={handName} onChange={(e) => setHandName(e.target.value)} />
+            <button className="btn" type="submit" disabled={!handName.trim()} style={{ boxShadow: 'none' }}>Add</button>
           </form>
         </section>
       )}
 
       {review && (
         <section aria-labelledby="review-h">
-          <h2 id="review-h">Review groceries</h2>
-          <p className="hint">Uncheck anything you didn&apos;t buy. Rename items so they match your recipes.</p>
-          <ul className="review">
-            {review.map((r) => (
-              <li key={r.key}>
-                <input
-                  type="checkbox"
-                  aria-label={`Add ${r.name || r.label}`}
-                  checked={r.checked}
-                  onChange={(e) => updateRow(r.key, { checked: e.target.checked })}
-                />
-                <span className="label">{r.label || 'Added row'}</span>
-                <input
-                  type="text"
-                  aria-label={`Ingredient name for ${r.label || 'new row'}`}
-                  placeholder={r.category === 'unclear' ? 'Name this item' : 'Ingredient'}
-                  value={r.name}
-                  onChange={(e) => updateRow(r.key, { name: e.target.value, ingredientId: null, checked: e.target.value.trim() ? true : r.checked })}
-                />
-              </li>
-            ))}
-          </ul>
-          <div className="row-actions">
-            <button
-              className="btn secondary"
-              onClick={() => setReview([...(review ?? []), { key: `n${Date.now()}`, label: '', name: '', ingredientId: null, category: 'grocery', checked: true }])}
-            >
-              Add a row
-            </button>
-            <button className="btn secondary" onClick={() => setReview(null)}>Close without saving</button>
+          <div className="section-title">
+            <h2 id="review-h">🧾 Review groceries</h2>
+            <button className="pill" onClick={() => setReview(null)}>Cancel</button>
           </div>
-          <div className="sticky-confirm">
-            <div className="inner">
-              {saveErr && <p className="status err" role="alert">{saveErr}</p>}
-              <button className="btn block" onClick={confirm} disabled={saving || selected.length === 0}>
-                {saving ? 'Saving…' : `Add ${selected.length} ingredient${selected.length === 1 ? '' : 's'}`}
-              </button>
-            </div>
+          <p className="muted small" style={{ marginTop: -4 }}>Uncheck anything you didn&apos;t buy. Rename items to match your recipes.</p>
+          <div className="card card-pad" style={{ paddingTop: 6, paddingBottom: 6 }}>
+            <ul className="review-list">
+              {review.map((r) => (
+                <li key={r.key}>
+                  <input
+                    type="checkbox"
+                    className="check"
+                    aria-label={`Add ${r.name || r.label}`}
+                    checked={r.checked}
+                    onChange={(e) => updateRow(r.key, { checked: e.target.checked })}
+                  />
+                  <span>
+                    <span className="printed">{r.label || 'ADDED BY YOU'}</span>
+                    <input
+                      className="input"
+                      style={{ minHeight: 42, padding: '8px 12px' }}
+                      type="text"
+                      aria-label={`Ingredient name for ${r.label || 'new row'}`}
+                      placeholder={r.category === 'unclear' ? 'What is this?' : 'Ingredient'}
+                      value={r.name}
+                      onChange={(e) => updateRow(r.key, { name: e.target.value, ingredientId: null, checked: e.target.value.trim() ? true : r.checked })}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <button
+            className="pill"
+            style={{ marginTop: 12 }}
+            onClick={() => setReview([...(review ?? []), { key: `n${Date.now()}`, label: '', name: '', ingredientId: null, category: 'grocery', checked: true }])}
+          >
+            + Add a row
+          </button>
+          <div className="sticky-cta" style={{ bottom: 70 }}>
+            {saveErr && <p className="err" role="alert">{saveErr}</p>}
+            <button className="btn block lg" onClick={confirm} disabled={saving || selected.length === 0}>
+              {saving ? 'Saving…' : `Add ${selected.length} ingredient${selected.length === 1 ? '' : 's'}`}
+            </button>
           </div>
         </section>
       )}
 
-      {!items && !err && <p className="hint">Checking the shelves…</p>}
-      {items && (
+      {!items && !err && <p className="muted">Checking the shelves…</p>}
+      {items && !review && (
         <>
-          <h2 style={{ margin: 'var(--space-5) 0 var(--space-3)' }}>On hand</h2>
-          <ul className="pantry-list">
+          <div className="section-title">
+            <h2><span style={{ color: 'var(--mint)' }}>●</span> In stock</h2>
+            <span className="count">Tap when it runs out</span>
+          </div>
+          <div className="stock-grid">
             {onHand.map((i) => (
-              <li key={i.id}>
-                <span>{i.name}</span>
-                <button className="btn secondary" disabled={busyId === i.id} onClick={() => setOnHand(i, false)}>
-                  {busyId === i.id ? 'Saving…' : 'Mark out'}
-                </button>
-              </li>
+              <button key={i.id} className="stock" disabled={busyId === i.id} onClick={() => setOnHand(i, false)} aria-label={`${i.name}, in stock. Mark out`}>
+                <span className="dot">✓</span>{i.name}
+              </button>
             ))}
-            {onHand.length === 0 && <li className="hint">Nothing on hand.</li>}
-          </ul>
+            {onHand.length === 0 && <p className="muted small">The shelves are bare.</p>}
+          </div>
           {out.length > 0 && (
             <>
-              <h2 style={{ margin: 'var(--space-5) 0 var(--space-3)' }}>Out of stock</h2>
-              <ul className="pantry-list">
+              <div className="section-title">
+                <h2><span style={{ color: 'var(--coral)' }}>●</span> Ran out</h2>
+                <span className="count">Tap to restock</span>
+              </div>
+              <div className="stock-grid">
                 {out.map((i) => (
-                  <li key={i.id}>
-                    <span style={{ color: 'var(--warn)' }}>{i.name} — out</span>
-                    <button className="btn secondary" disabled={busyId === i.id} onClick={() => setOnHand(i, true)}>
-                      {busyId === i.id ? 'Saving…' : 'Mark in stock'}
-                    </button>
-                  </li>
+                  <button key={i.id} className="stock out" disabled={busyId === i.id} onClick={() => setOnHand(i, true)} aria-label={`${i.name}, out of stock. Mark in stock`}>
+                    <span className="dot">+</span>{i.name}
+                  </button>
                 ))}
-              </ul>
+              </div>
             </>
           )}
         </>
