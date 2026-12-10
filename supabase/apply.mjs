@@ -23,7 +23,17 @@ const files = [
   'seed.sql',
 ];
 
-const client = new Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
+// Supabase signs its Postgres certs with its own CA (Dashboard > Database > SSL > download).
+// Set SUPABASE_DB_CA to that file to verify the server. Without it the connection is still
+// encrypted but unverified, which is acceptable only for this one-off developer migration script.
+const caPath = process.env.SUPABASE_DB_CA;
+const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+const ssl = isLocal
+  ? false
+  : caPath
+    ? { ca: readFileSync(caPath, 'utf8'), rejectUnauthorized: true }
+    : (console.warn('warning: SUPABASE_DB_CA not set; server certificate is not verified'), { rejectUnauthorized: false });
+const client = new Client({ connectionString: url, ssl });
 await client.connect();
 try {
   for (const f of files) {
