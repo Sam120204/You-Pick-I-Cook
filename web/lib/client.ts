@@ -26,6 +26,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(0, "You're offline or the server didn't answer. Try again.");
   }
   const body = await res.json().catch(() => ({}));
+  if (res.status === 401 && typeof window !== 'undefined') {
+    // Stale demo session: clear it on this device and send the visitor back to pick a role.
+    await supabase.auth.signOut({ scope: 'local' });
+    window.location.href = '/';
+  }
   if (!res.ok) throw new ApiError(res.status, body.error ?? 'Something went wrong. Try again.', body.code);
   return body as T;
 }

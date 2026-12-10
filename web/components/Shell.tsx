@@ -57,7 +57,7 @@ function SignOut() {
       aria-label="Sign out"
       title="Sign out"
       onClick={async () => {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         router.push('/');
       }}
     >

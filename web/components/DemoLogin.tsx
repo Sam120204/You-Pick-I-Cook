@@ -18,7 +18,7 @@ export function DemoLogin() {
   async function go(r: (typeof ROLES)[number]) {
     setBusy(r.key);
     setErr('');
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
     const { error } = await supabase.auth.signInWithPassword({ email: r.email, password: r.password });
     if (error) {
       setBusy(null);
