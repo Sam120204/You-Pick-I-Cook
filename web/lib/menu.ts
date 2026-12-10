@@ -13,6 +13,7 @@ export type DinnerPick = {
   household_id: string;
   dinner_date: string;
   recipe_id: string | null;
+  recipe_ids?: string[];
   custom_name: string | null;
   note: string;
   picked_by: string | null;
@@ -52,4 +53,11 @@ export function formatDinnerDate(isoDate: string): string {
     day: 'numeric',
     timeZone: 'UTC',
   });
+}
+
+/** All dishes in a pick, oldest schema included (single recipe_id). */
+export function pickedIds(p: DinnerPick | null): string[] {
+  if (!p) return [];
+  if (p.recipe_ids && p.recipe_ids.length) return p.recipe_ids;
+  return p.recipe_id ? [p.recipe_id] : [];
 }

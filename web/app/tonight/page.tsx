@@ -4,7 +4,7 @@ import { Shell } from '@/components/Shell';
 import { IconClock, IconClose, IconMenu } from '@/components/Icons';
 import { api } from '@/lib/client';
 import { dishMeta } from '@/lib/photos';
-import { formatDinnerDate, inventoryLine, listJoin, type DinnerPick, type RankedRecipe, type TonightResponse } from '@/lib/menu';
+import { formatDinnerDate, inventoryLine, listJoin, pickedIds, type DinnerPick, type RankedRecipe, type TonightResponse } from '@/lib/menu';
 
 export default function TonightPage() {
   return (
@@ -16,7 +16,7 @@ export default function TonightPage() {
 
 const QUICK_NOTES = ['A little less oil', 'Extra spicy', 'Not too salty', 'Big portion', 'Extra veggies'];
 
-type Sheet = { kind: 'dish'; recipe: RankedRecipe } | { kind: 'custom' } | null;
+type Sheet = { kind: 'dish'; recipe: RankedRecipe } | { kind: 'confirm' } | { kind: 'custom' } | null;
 
 function Tonight() {
   const [data, setData] = useState<TonightResponse | null>(null);
@@ -24,10 +24,13 @@ function Tonight() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState('');
   const [mode, setMode] = useState<'hers' | 'healthy'>('hers');
+  const [selected, setSelected] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     try {
-      setData(await api<TonightResponse>('/api/tonight'));
+      const d = await api<TonightResponse>('/api/tonight');
+      setData(d);
+      setSelected(pickedIds(d.pick));
       setLoadError('');
     } catch (e) {
       setLoadError((e as Error).message);
@@ -46,14 +49,17 @@ function Tonight() {
   if (!data) return <p className="muted">Reading the menu…</p>;
 
   const pick = data.pick;
-  const pickedRecipe = pick?.recipe_id ? data.recipes.find((r) => r.id === pick.recipe_id) : undefined;
-  const ready = data.recipes.filter((r) => r.missing.length === 0);
-  const needs = data.recipes.filter((r) => r.missing.length > 0);
+  const savedIds = pickedIds(pick);
+  const savedDishes = savedIds.map((id) => data.recipes.find((r) => r.id === id)).filter(Boolean) as RankedRecipe[];
+  const chosen = selected.map((id) => data.recipes.find((r) => r.id === id)).filter(Boolean) as RankedRecipe[];
+  const changed = JSON.stringify([...selected].sort()) !== JSON.stringify([...savedIds].sort());
+  const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= 5 ? s : [...s, id]));
 
-  const onSaved = (p: DinnerPick, title: string) => {
+  const onSaved = (p: DinnerPick) => {
     setData({ ...data, pick: p });
+    setSelected(pickedIds(p));
     setSheet(null);
-    setToast(`Tonight's pick saved: ${title}.`);
+    setToast("Tonight's pick saved. The cook can see it now.");
   };
 
   const list = mode === 'healthy' ? data.recipes.filter((r) => dishMeta(r.title).healthy) : data.recipes;
@@ -64,17 +70,11 @@ function Tonight() {
       <h2 className="display">What&apos;s for dinner?</h2>
 
       {pick && (
-        <button className="row-card" style={{ marginBottom: 16 }}
-          onClick={() => setSheet(pickedRecipe ? { kind: 'dish', recipe: pickedRecipe } : { kind: 'custom' })}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {pickedRecipe ? <img src={dishMeta(pickedRecipe.title).photo} alt="" /> : null}
-          <span className="grow">
-            <span className="small muted" style={{ display: 'block' }}>Tonight&apos;s pick{pick.custom_name ? ' · special request' : ''}</span>
-            <b style={{ display: 'block', fontSize: 17 }}>{pickedRecipe?.title ?? pick.custom_name}</b>
-            {pick.note && <span className="small" style={{ display: 'block', marginTop: 2 }}>“{pick.note}”</span>}
-          </span>
-          <span className="small" style={{ color: 'var(--coral-deep)', fontWeight: 700 }}>Change</span>
-        </button>
+        <div className="card card-pad" style={{ marginBottom: 16, padding: 14 }}>
+          <span className="small muted" style={{ display: 'block' }}>Tonight&apos;s pick{pick.custom_name ? ' · special request' : ''}</span>
+          <b style={{ display: 'block', fontSize: 17 }}>{savedDishes.length ? listJoin(savedDishes.map((r) => r.title)) : pick.custom_name}</b>
+          {pick.note && <span className="small" style={{ display: 'block', marginTop: 2 }}>“{pick.note}”</span>}
+        </div>
       )}
 
       <div className="seg" role="tablist" aria-label="How to choose">
@@ -82,25 +82,28 @@ function Tonight() {
         <button role="tab" aria-selected={mode === 'healthy'} onClick={() => setMode('healthy')}>Healthy</button>
       </div>
       <p className="muted small" style={{ margin: '10px 2px 14px' }}>
-        {mode === 'hers' ? 'Anything from the cookbook. Tap a dish to pick it.' : 'Lighter dishes built on vegetables and protein, following Canada’s Food Guide plate.'}
+        {mode === 'hers' ? 'Choose one or more dishes. Tap a photo to see the recipe.' : 'Lighter dishes built on vegetables and protein, following Canada’s Food Guide plate.'}
       </p>
 
-      <div className="dish-list">
+      <div className="dish-list" style={{ paddingBottom: selected.length || changed ? 90 : 0 }}>
         {list.map((r) => {
           const m = dishMeta(r.title);
-          const isPicked = pick?.recipe_id === r.id;
+          const on = selected.includes(r.id);
           return (
-            <button key={r.id} className={`row-card${isPicked ? ' picked' : ''}`} onClick={() => setSheet({ kind: 'dish', recipe: r })}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={m.photo} alt="" />
-              <span className="grow">
+            <div key={r.id} className={`row-card${on ? ' picked' : ''}`} style={{ cursor: 'default' }}>
+              <button className="plain" onClick={() => setSheet({ kind: 'dish', recipe: r })} aria-label={`Recipe for ${r.title}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={m.photo} alt="" />
+              </button>
+              <button className="plain grow" style={{ textAlign: 'left' }} onClick={() => toggle(r.id)} aria-pressed={on}>
                 <b style={{ display: 'block' }}>{r.title}</b>
                 <span className="small muted" style={{ display: 'block' }}>{m.minutes} min{mode === 'healthy' && m.healthy ? ` · ${m.healthy}` : ''}</span>
-                <span className={`small ${r.missing.length ? 'warn' : 'ok'}`} style={{ display: 'block', fontWeight: 600 }}>
-                  {isPicked ? 'Picked for tonight' : inventoryLine(r.missing)}
-                </span>
-              </span>
-            </button>
+                <span className={`small ${r.missing.length ? 'warn' : 'ok'}`} style={{ display: 'block', fontWeight: 600 }}>{inventoryLine(r.missing)}</span>
+              </button>
+              <button className={`select-dot${on ? ' on' : ''}`} onClick={() => toggle(r.id)} aria-pressed={on} aria-label={on ? `Remove ${r.title}` : `Add ${r.title}`}>
+                {on ? '✓' : '+'}
+              </button>
+            </div>
           );
         })}
         <button className="row-card" onClick={() => setSheet({ kind: 'custom' })}>
@@ -112,32 +115,27 @@ function Tonight() {
         </button>
       </div>
 
+      {(selected.length > 0 && changed) || (selected.length > 0 && !pick) ? (
+        <div className="review-cta">
+          <div className="inner">
+            <button className="btn block lg" onClick={() => setSheet({ kind: 'confirm' })}>
+              {`Pick ${selected.length} dish${selected.length === 1 ? '' : 'es'} for tonight`}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {sheet?.kind === 'dish' && (
-        <DishSheet recipe={sheet.recipe} current={pick?.recipe_id === sheet.recipe.id ? pick : null} onClose={() => setSheet(null)} onSaved={(p) => onSaved(p, sheet.recipe.title)} />
+        <DishSheet recipe={sheet.recipe} on={selected.includes(sheet.recipe.id)} onToggle={() => { toggle(sheet.recipe.id); setSheet(null); }} onClose={() => setSheet(null)} />
+      )}
+      {sheet?.kind === 'confirm' && (
+        <ConfirmSheet dishes={chosen} current={pick} onClose={() => setSheet(null)} onSaved={onSaved} />
       )}
       {sheet?.kind === 'custom' && (
-        <CustomSheet current={pick?.custom_name ? pick : null} onClose={() => setSheet(null)} onSaved={(p) => onSaved(p, p.custom_name ?? 'Your dish')} />
+        <CustomSheet current={pick?.custom_name ? pick : null} onClose={() => setSheet(null)} onSaved={onSaved} />
       )}
       {toast && <div className="toast" role="status">{toast}</div>}
     </>
-  );
-}
-
-function DishCard({ recipe, picked, onOpen }: { recipe: RankedRecipe; picked: boolean; onOpen: () => void }) {
-  const m = dishMeta(recipe.title);
-  return (
-    <button className={`dish${picked ? ' picked' : ''}`} onClick={onOpen} aria-label={`${recipe.title}, ${inventoryLine(recipe.missing)}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={m.photo} alt="" loading="lazy" />
-      <span className="body">
-        <b>{recipe.title}</b>
-        <span className="meta" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><IconClock /> {m.minutes} min · {m.taste}</span>
-        <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {picked ? <span className="tag coral">✓ Picked</span> : <span className="tag mint">Ready</span>}
-          <span className="tag grey">{m.level}</span>
-        </span>
-      </span>
-    </button>
   );
 }
 
@@ -156,7 +154,7 @@ function useEscape(onClose: () => void) {
 function useSave(onSaved: (p: DinnerPick) => void) {
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
-  async function save(body: { recipeId?: string; customName?: string; note: string }) {
+  async function save(body: { recipeId?: string; recipeIds?: string[]; customName?: string; note: string }) {
     setSaving(true);
     setErr('');
     try {
@@ -208,13 +206,9 @@ function SheetFrame({ onClose, photo, children, label }: { onClose: () => void; 
   );
 }
 
-function DishSheet({ recipe, current, onClose, onSaved }: { recipe: RankedRecipe; current: DinnerPick | null; onClose: () => void; onSaved: (p: DinnerPick) => void }) {
+function DishSheet({ recipe, on, onToggle, onClose }: { recipe: RankedRecipe; on: boolean; onToggle: () => void; onClose: () => void }) {
   const m = dishMeta(recipe.title);
-  const [note, setNote] = useState(current?.note ?? '');
-  const [showSteps, setShowSteps] = useState(false);
-  const { saving, err, save } = useSave(onSaved);
   const ready = recipe.missing.length === 0;
-
   return (
     <SheetFrame onClose={onClose} photo={m.photo} label={recipe.title}>
       <h2>{recipe.title}</h2>
@@ -223,24 +217,41 @@ function DishSheet({ recipe, current, onClose, onSaved }: { recipe: RankedRecipe
         <span className="tag grey">Serves {recipe.servings}</span>
         {ready ? <span className="tag mint">Ready to cook</span> : <span className="tag coral">{inventoryLine(recipe.missing)}</span>}
       </div>
-
       <div className="chips">
         {recipe.ingredients.map((i) => (
           <span key={i.id} className={`ing-chip${i.on_hand ? '' : ' missing'}`}><span aria-hidden>{i.on_hand ? '✓' : '+'}</span> {i.name} <small>{i.amount}</small></span>
         ))}
       </div>
-      {!ready && <p className="small muted" style={{ marginTop: 8 }}>The cook would need to buy {listJoin(recipe.missing.map((x) => x.toLowerCase()))} first.</p>}
+      <ol className="step-list" style={{ marginTop: 14 }}>{recipe.steps.map((s, i) => <li key={i}><span>{s}</span></li>)}</ol>
+      <div className="sticky-cta">
+        <button className={`btn block lg${on ? ' ghost' : ''}`} onClick={onToggle}>
+          {on ? 'Remove from tonight' : ready ? 'Add to tonight' : 'Add anyway'}
+        </button>
+      </div>
+    </SheetFrame>
+  );
+}
 
-      <button className="pill" style={{ marginTop: 14 }} onClick={() => setShowSteps(!showSteps)} aria-expanded={showSteps}>
-        {showSteps ? 'Hide recipe' : 'How it’s made'}
-      </button>
-      {showSteps && <ol className="step-list" style={{ marginTop: 8 }}>{recipe.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
-
-      <NoteField id={`note-${recipe.id}`} note={note} setNote={setNote} />
+function ConfirmSheet({ dishes, current, onClose, onSaved }: { dishes: RankedRecipe[]; current: DinnerPick | null; onClose: () => void; onSaved: (p: DinnerPick) => void }) {
+  const [note, setNote] = useState(current?.note ?? '');
+  const { saving, err, save } = useSave(onSaved);
+  const missing = [...new Set(dishes.flatMap((d) => d.missing))];
+  return (
+    <SheetFrame onClose={onClose} label="Confirm tonight's dishes">
+      <h2>Tonight&apos;s dinner</h2>
+      {dishes.map((d) => (
+        <div key={d.id} className="row-card" style={{ cursor: 'default', marginBottom: 8 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={dishMeta(d.title).photo} alt="" style={{ width: 48, height: 48 }} />
+          <span className="grow"><b>{d.title}</b></span>
+        </div>
+      ))}
+      {missing.length > 0 && <p className="small warn" style={{ fontWeight: 600 }}>The cook needs to buy {listJoin(missing.map((x) => x.toLowerCase()))} first.</p>}
+      <NoteField id="pick-note" note={note} setNote={setNote} />
       {err && <p className="err" role="alert">{err}</p>}
       <div className="sticky-cta">
-        <button className={`btn block lg${ready ? '' : ' mint'}`} disabled={saving} onClick={() => save({ recipeId: recipe.id, note })}>
-          {saving ? 'Sending to the cook…' : current ? 'Update tonight’s pick' : ready ? 'Pick for tonight' : 'Request anyway'}
+        <button className="btn block lg" disabled={saving || dishes.length === 0} onClick={() => save({ recipeIds: dishes.map((d) => d.id), note })}>
+          {saving ? 'Sending to the cook…' : 'Send to the cook'}
         </button>
       </div>
     </SheetFrame>

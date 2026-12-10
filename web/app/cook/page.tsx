@@ -5,7 +5,7 @@ import { Shell } from '@/components/Shell';
 import { IconClock, IconPot } from '@/components/Icons';
 import { api, supabase } from '@/lib/client';
 import { dishMeta } from '@/lib/photos';
-import { formatDinnerDate, type TonightResponse } from '@/lib/menu';
+import { formatDinnerDate, pickedIds, type RankedRecipe, type TonightResponse } from '@/lib/menu';
 
 export default function CookPage() {
   return (
@@ -70,7 +70,8 @@ function Cook({ householdId }: { householdId: string }) {
   if (!data) return err ? <p className="err" role="alert">{err}</p> : <p className="muted">Checking tonight&apos;s order…</p>;
 
   const pick = data.pick;
-  const recipe = pick?.recipe_id ? data.recipes.find((r) => r.id === pick.recipe_id) : undefined;
+  const dishes = pickedIds(pick).map((id) => data.recipes.find((r) => r.id === id)).filter(Boolean) as RankedRecipe[];
+  const recipe = dishes[0];
   const m = dishMeta(recipe?.title ?? '');
 
   return (
@@ -96,7 +97,7 @@ function Cook({ householdId }: { householdId: string }) {
             <div className="shade" />
             <div className="text">
               <span className="tag coral">{flash ? 'Just updated' : pick.custom_name ? 'Custom request' : 'Tonight’s order'}</span>
-              <h1>{recipe?.title ?? pick.custom_name}</h1>
+              <h1>{dishes.length ? dishes.map((d) => d.title).join(' + ') : pick.custom_name}</h1>
             </div>
           </div>
 
@@ -109,29 +110,31 @@ function Cook({ householdId }: { householdId: string }) {
             <div className="cook-note empty"><p>No special requests tonight.</p></div>
           )}
 
-          {recipe ? (
+          {dishes.length ? (
             <div className="cook-grid">
-              <section className="card card-pad">
-                <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>Ingredients</h2>
-                <p className="muted small" style={{ margin: '0 0 8px', display: 'flex', gap: 6, alignItems: 'center' }}>
-                  Serves {recipe.servings} · <IconClock /> {m.minutes} min
-                </p>
-                <ul className="check-list">
-                  {recipe.ingredients.map((i) => (
-                    <li key={i.id}>
-                      <label>
-                        <input type="checkbox" className="check" />
-                        <span>{i.name}{i.on_hand ? '' : <span className="tag coral" style={{ marginLeft: 6 }}>buy first</span>}</span>
-                        <span className="amt">{i.amount}</span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section className="card card-pad">
-                <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>Steps</h2>
-                <ol className="step-list">{recipe.steps.map((s, i) => <li key={i}><span>{s}</span></li>)}</ol>
-              </section>
+              {dishes.map((recipe) => (
+                <div key={recipe.id} className="cook-grid">
+                  <section className="card card-pad">
+                    <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>{dishes.length > 1 ? recipe.title : 'Ingredients'}</h2>
+                    <p className="muted small" style={{ margin: '0 0 8px', display: 'flex', gap: 6, alignItems: 'center' }}>
+                      Serves {recipe.servings} · <IconClock /> {dishMeta(recipe.title).minutes} min
+                    </p>
+                    <ul className="check-list">
+                      {recipe.ingredients.map((i) => (
+                        <li key={i.id}>
+                          <label>
+                            <input type="checkbox" className="check" />
+                            <span>{i.name}{i.on_hand ? '' : <span className="tag coral" style={{ marginLeft: 6 }}>buy first</span>}</span>
+                            <span className="amt">{i.amount}</span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                    <h3 style={{ margin: '16px 0 4px', fontSize: 16 }}>Steps</h3>
+                    <ol className="step-list">{recipe.steps.map((s, i) => <li key={i}><span>{s}</span></li>)}</ol>
+                  </section>
+                </div>
+              ))}
             </div>
           ) : (
             <p className="muted">Special request, not in the cookbook.</p>
