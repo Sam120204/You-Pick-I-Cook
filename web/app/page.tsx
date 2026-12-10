@@ -3,6 +3,7 @@ import { publicClient } from '@/lib/server';
 import { inventoryLine, rankMenu, type Recipe } from '@/lib/menu';
 import { dishMeta, HERO_PHOTO, PHOTO_CREDITS } from '@/lib/photos';
 import { IconClock } from '@/components/Icons';
+import { DemoLogin } from '@/components/DemoLogin';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,12 +32,12 @@ export default async function Home() {
         </div>
       </section>
 
-      <div style={{ display: 'flex', gap: 10, margin: '18px 0 4px' }}>
-        <Link className="btn block lg" href="/tonight">Open my kitchen</Link>
+      <div style={{ margin: '18px 0 4px' }}>
+        <DemoLogin />
       </div>
 
       <div className="section-title">
-        <h2>🍽️ Tonight&apos;s menu</h2>
+        <h2>Tonight&apos;s menu</h2>
         <span className="tag sun">Sample kitchen · read-only</span>
       </div>
       <div className="dish-grid">
@@ -58,7 +59,7 @@ export default async function Home() {
         {recipes.length === 0 && <p className="muted small">The sample kitchen is being set up.</p>}
       </div>
 
-      <div className="section-title"><h2>✨ How it works</h2></div>
+      <div className="section-title"><h2>How it works</h2></div>
       <div className="steps-3">
         {[
           ['🧾', 'Scan the receipt', 'Groceries land in a shared pantry. "GRN ONION" becomes Scallions.', 'var(--sun-soft)'],

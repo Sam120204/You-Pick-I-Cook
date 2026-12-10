@@ -127,7 +127,7 @@ export function Shell({
           <div className="card card-pad" style={{ marginTop: 12 }}>
             <p className="display" style={{ fontSize: 26 }}>Sign in to your kitchen</p>
             <p className="muted">Sign in to see your household&apos;s menu, pantry and tonight&apos;s pick.</p>
-            <Link className="btn block" href="/signin">Sign in</Link>
+            <Link className="btn block" href="/signin">Sign in or try the demo</Link>
           </div>
         )}
         {state.kind === 'no-household' && (

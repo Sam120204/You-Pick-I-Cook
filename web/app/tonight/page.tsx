@@ -185,7 +185,7 @@ function NoteField({ id, note, setNote }: { id: string; note: string; setNote: (
           <button key={q} type="button" className="pill" aria-pressed={has(q)} onClick={() => toggle(q)}>{q}</button>
         ))}
       </div>
-      <textarea id={id} className="input" maxLength={500} placeholder="Extra tomato, a little less oil." value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea id={id} className="input" maxLength={500} placeholder="Anything the cook should know?" value={note} onChange={(e) => setNote(e.target.value)} />
     </>
   );
 }
@@ -226,7 +226,7 @@ function DishSheet({ recipe, current, onClose, onSaved }: { recipe: RankedRecipe
 
       <div className="chips">
         {recipe.ingredients.map((i) => (
-          <span key={i.id} className={`ing-chip${i.on_hand ? '' : ' missing'}`}>{i.on_hand ? '✓' : '+'} {i.name} <small>{i.amount}</small></span>
+          <span key={i.id} className={`ing-chip${i.on_hand ? '' : ' missing'}`}>{i.on_hand ? '✓' : '+'}&nbsp;{i.name} <small>{i.amount}</small></span>
         ))}
       </div>
       {!ready && <p className="small muted" style={{ marginTop: 8 }}>The cook would need to buy {listJoin(recipe.missing.map((x) => x.toLowerCase()))} first.</p>}

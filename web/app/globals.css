@@ -281,3 +281,11 @@ textarea.input { min-height: 84px; resize: vertical; }
 .list-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 4px; border-bottom: 1px solid var(--line); }
 .list-row:last-child { border-bottom: 0; }
 .list-row .grow { flex: 1; }
+
+/* Overlap fixes: sheet covers the whole screen on phones, above header and tab bar */
+.sheet { max-height: calc(100dvh - 16px); z-index: 50; }
+.sheet-backdrop { z-index: 49; }
+.toast { z-index: 70; bottom: calc(88px + env(safe-area-inset-bottom)); }
+.review-cta { position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 35; padding: 12px 18px; background: var(--bg); border-top: 1px solid var(--line); }
+.review-cta .inner { max-width: 444px; margin: 0 auto; }
+.review-pad { padding-bottom: 150px; }

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { supabase } from '@/lib/client';
 import { HERO_PHOTO } from '@/lib/photos';
+import { DemoLogin } from '@/components/DemoLogin';
 
 export default function SignIn() {
   const router = useRouter();
@@ -34,7 +35,11 @@ export default function SignIn() {
         <div className="text"><h1 style={{ fontSize: 34 }}>{mode === 'in' ? <>Welcome <em>home.</em></> : <>Join the <em>table.</em></>}</h1></div>
       </section>
 
-      <form onSubmit={submit} className="card card-pad" style={{ marginTop: -28, position: 'relative' }}>
+      <div className="card card-pad" style={{ marginTop: -28, position: 'relative' }}>
+        <b style={{ display: 'block', marginBottom: 10 }}>Try the demo</b>
+        <DemoLogin />
+      </div>
+      <form onSubmit={submit} className="card card-pad" style={{ marginTop: 14 }}>
         <p className="muted small" style={{ marginTop: 0 }}>The diner and the cook each sign in with their own account in the same household.</p>
         <label className="label" htmlFor="email">Email</label>
         <input id="email" className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

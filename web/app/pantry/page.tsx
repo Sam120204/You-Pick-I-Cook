@@ -51,6 +51,12 @@ function Pantry() {
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState('');
 
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(''), 3200);
+    return () => clearTimeout(t);
+  }, [flash]);
+
   const load = useCallback(async () => {
     try {
       const { items } = await api<{ items: PantryEntry[] }>('/api/pantry');
@@ -174,7 +180,7 @@ function Pantry() {
 
   return (
     <>
-      {flash && <div className="toast" role="status" onAnimationEnd={() => setTimeout(() => setFlash(''), 2600)}>{flash}</div>}
+      {flash && <div className="toast" role="status" key={flash}>{flash}</div>}
       {err && <p className="err" role="alert">{err}</p>}
 
       {!review && (
@@ -262,11 +268,14 @@ function Pantry() {
           >
             + Add a row
           </button>
-          <div className="sticky-cta" style={{ bottom: 70 }}>
-            {saveErr && <p className="err" role="alert">{saveErr}</p>}
-            <button className="btn block lg" onClick={confirm} disabled={saving || selected.length === 0}>
-              {saving ? 'Saving…' : `Add ${selected.length} ingredient${selected.length === 1 ? '' : 's'}`}
-            </button>
+          <div className="review-pad" />
+          <div className="review-cta">
+            <div className="inner">
+              {saveErr && <p className="err" role="alert">{saveErr}</p>}
+              <button className="btn block lg" onClick={confirm} disabled={saving || selected.length === 0}>
+                {saving ? 'Saving…' : `Add ${selected.length} ingredient${selected.length === 1 ? '' : 's'}`}
+              </button>
+            </div>
           </div>
         </section>
       )}
