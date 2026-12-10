@@ -123,12 +123,11 @@ function Pantry() {
   }
 
   async function readReceipt() {
-    if (!photo) return;
     setReading(true);
     setPhotoErr('');
     try {
       const fd = new FormData();
-      fd.append('image', photo.blob, 'receipt.jpg');
+      if (photo) fd.append('image', photo.blob, 'receipt.jpg');
       const { rows } = await api<{ rows: Omit<ReviewRow, 'key'>[] }>('/api/receipts/parse', { method: 'POST', body: fd });
       setReview(rows.map((r, i) => ({ ...r, key: `r${i}` })));
       if (rows.length === 0) setPhotoErr('No grocery lines found. Retake the photo or add items by hand.');
@@ -196,7 +195,13 @@ function Pantry() {
               <span className="ico"><IconCamera size={26} /></span>
               <span><b>Scan receipt</b><span>Snap your grocery receipt and we&apos;ll stock the pantry</span></span>
             </button>
-          ) : (
+          ) : null}
+          {!photo && (
+            <button className="btn ghost block" style={{ marginTop: 10 }} onClick={readReceipt} disabled={reading}>
+              {reading ? 'Reading…' : 'Try the sample receipt'}
+            </button>
+          )}
+          {photo && (
             <div className="card card-pad">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="thumb" style={{ marginTop: 0 }} src={photo.url} alt="Receipt photo preview" />

@@ -44,6 +44,18 @@ Return one entry per purchased item line. Skip subtotal, total, tax, discount, p
 For each item give the printed label, a short plain-English ingredient name (for example "GRN ONION" -> "Scallions", "LG EGGS" -> "Eggs"), and a category.
 Use category "non-food" for household goods, bags, deposits and the like. Use "unclear" with ingredient null when the label is an unreadable code.`;
 
+/** Pre-generated model output for the sample receipt, used for every scan in demo mode. */
+const DEMO_RECEIPT: z.infer<typeof Receipt> = {
+  lines: [
+    { label: 'GRN ONION', ingredient: 'Scallions', category: 'grocery' },
+    { label: 'LG EGGS 12CT', ingredient: 'Eggs', category: 'grocery' },
+    { label: 'ROMA TOMATO 1.2LB', ingredient: 'Tomatoes', category: 'grocery' },
+    { label: 'EX FIRM TOFU', ingredient: 'Tofu', category: 'grocery' },
+    { label: 'PLU 4011', ingredient: null, category: 'unclear' },
+    { label: 'PAPER TOWEL 2PK', ingredient: null, category: 'non-food' },
+  ],
+};
+
 export type ReviewRow = {
   label: string;
   name: string;
@@ -55,42 +67,43 @@ export type ReviewRow = {
 export const POST = route(async (req) => {
   const { sb } = await authed(req);
 
-  if (!process.env.OPENAI_API_KEY) {
-    throw new HttpError(503, "Receipt reading isn't set up yet. Use Add by hand.", 'not_configured');
-  }
-
-  const form = await req.formData().catch(() => null);
-  const file = form?.get('image');
-  if (!(file instanceof File)) throw new HttpError(400, 'Attach one receipt photo.');
-  if (!TYPES.has(file.type)) throw new HttpError(415, 'Use a JPEG, PNG or WebP photo of the receipt.');
-  if (file.size > MAX_BYTES) throw new HttpError(413, 'That photo is too large. Retake it or choose a smaller image.');
-
-  const b64 = Buffer.from(await file.arrayBuffer()).toString('base64');
-  const client = new OpenAI();
+  // Public demo: the model is OFF unless RECEIPT_MODE=openai is set on the server, so visitors
+  // can never spend the OpenAI key. In demo mode every scan returns the same sample receipt.
+  const live = process.env.RECEIPT_MODE === 'openai' && !!process.env.OPENAI_API_KEY;
 
   let parsed: z.infer<typeof Receipt>;
-  try {
-    const resp = await client.responses.create(
-      {
-        model: process.env.OPENAI_RECEIPT_MODEL || 'gpt-5-mini',
-        instructions: INSTRUCTIONS,
-        input: [
-          {
-            role: 'user',
-            content: [
-              { type: 'input_text', text: 'List the grocery lines on this receipt.' },
-              { type: 'input_image', image_url: `data:${file.type};base64,${b64}`, detail: 'high' },
-            ],
-          },
-        ],
-        text: { format: { type: 'json_schema', name: 'receipt', strict: true, schema } },
-      },
-      { timeout: 50_000, maxRetries: 1 },
-    );
-    parsed = Receipt.parse(JSON.parse(resp.output_text));
-  } catch (e) {
-    console.error('receipt parse failed', (e as Error)?.name);
-    throw new HttpError(502, "We couldn't read that receipt. Try again, retake the photo, or add items by hand.", 'retry');
+  if (!live) {
+    parsed = DEMO_RECEIPT;
+  } else {
+    const form = await req.formData().catch(() => null);
+    const file = form?.get('image');
+    if (!(file instanceof File)) throw new HttpError(400, 'Attach one receipt photo.');
+    if (!TYPES.has(file.type)) throw new HttpError(415, 'Use a JPEG, PNG or WebP photo of the receipt.');
+    if (file.size > MAX_BYTES) throw new HttpError(413, 'That photo is too large. Retake it or choose a smaller image.');
+    const b64 = Buffer.from(await file.arrayBuffer()).toString('base64');
+    try {
+      const resp = await new OpenAI().responses.create(
+        {
+          model: process.env.OPENAI_RECEIPT_MODEL || 'gpt-5-mini',
+          instructions: INSTRUCTIONS,
+          input: [
+            {
+              role: 'user',
+              content: [
+                { type: 'input_text', text: 'List the grocery lines on this receipt.' },
+                { type: 'input_image', image_url: `data:${file.type};base64,${b64}`, detail: 'high' },
+              ],
+            },
+          ],
+          text: { format: { type: 'json_schema', name: 'receipt', strict: true, schema } },
+        },
+        { timeout: 50_000, maxRetries: 1 },
+      );
+      parsed = Receipt.parse(JSON.parse(resp.output_text));
+    } catch (e) {
+      console.error('receipt parse failed', (e as Error)?.name);
+      throw new HttpError(502, "We couldn't read that receipt. Try again, retake the photo, or add items by hand.", 'retry');
+    }
   }
 
   // Resolve suggestions to canonical catalog ingredients.
@@ -125,5 +138,5 @@ export const POST = route(async (req) => {
       };
     });
 
-  return Response.json({ rows, skipped: parsed.lines.length - rows.length });
+  return Response.json({ rows, skipped: parsed.lines.length - rows.length, demo: !live });
 });
