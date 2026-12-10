@@ -70,6 +70,7 @@ button, input, textarea { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--rule);
 }
 .brand {
+  white-space: nowrap;
   font-family: var(--font-menu);
   font-size: var(--text-l);
   font-style: italic;

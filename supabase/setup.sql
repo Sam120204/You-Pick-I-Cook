@@ -379,3 +379,6 @@ begin
     ) as x(name, amount, pos) join public.ingredients i on i.name = x.name;
   end loop;
 end $$;
+
+-- Clear the demo household's dinner picks so the Cook screen starts at "No dinner picked yet".
+delete from public.dinner_picks where household_id = '00000000-0000-0000-0000-000000000002';
