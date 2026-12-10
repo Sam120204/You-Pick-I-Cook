@@ -41,6 +41,7 @@ function Cook({ householdId }: { householdId: string }) {
         if (status === 'SUBSCRIBED') {
           setLive('live');
           refetch(); // catch anything that changed before the subscription was ready
+          setTimeout(refetch, 3000); // the server finishes wiring postgres_changes just after SUBSCRIBED
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
           setLive('offline');
         }
