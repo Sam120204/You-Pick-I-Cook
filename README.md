@@ -8,6 +8,10 @@ A shared kitchen for two. She picks tonight's dishes and leaves a note, and the 
 
 Built at **Supabase Builder Day Toronto** (10 Dec 2026).
 
+| Home | Menu (her pick) | Cook (live) | Pantry |
+|---|---|---|---|
+| <img src="docs/screenshots/home.jpg" width="200" alt="Homepage with one-tap girlfriend and cook demo logins"> | <img src="docs/screenshots/menu.jpg" width="200" alt="Menu with two dishes selected for tonight"> | <img src="docs/screenshots/cook.jpg" width="200" alt="Cook screen showing two dishes, her note and the ingredient checklist"> | <img src="docs/screenshots/pantry.jpg" width="200" alt="Pantry with scan receipt, sample receipt and in-stock ingredients"> |
+
 ## Try it
 
 On the homepage, choose a role. No sign-up needed:
