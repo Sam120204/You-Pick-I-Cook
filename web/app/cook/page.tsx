@@ -20,6 +20,7 @@ function Cook({ householdId }: { householdId: string }) {
   const [err, setErr] = useState('');
   const [live, setLive] = useState<'connecting' | 'live' | 'offline'>('connecting');
   const [flash, setFlash] = useState(false);
+  const [active, setActive] = useState(0);
   const latest = useRef(0);
   const lastStamp = useRef<string | null>(null);
 
@@ -97,7 +98,7 @@ function Cook({ householdId }: { householdId: string }) {
             <div className="shade" />
             <div className="text">
               <span className="tag coral">{flash ? 'Just updated' : pick.custom_name ? 'Custom request' : 'Tonight’s order'}</span>
-              <h1>{dishes.length ? dishes.map((d) => d.title).join(' + ') : pick.custom_name}</h1>
+              <h1 style={dishes.length > 1 ? { fontSize: 28 } : undefined}>{dishes.length > 1 ? `${dishes.length} dishes tonight` : dishes[0]?.title ?? pick.custom_name}</h1>
             </div>
           </div>
 
@@ -110,33 +111,49 @@ function Cook({ householdId }: { householdId: string }) {
             <div className="cook-note empty"><p>No special requests tonight.</p></div>
           )}
 
-          {dishes.length ? (
-            <div className="cook-grid">
-              {dishes.map((recipe) => (
-                <div key={recipe.id} className="cook-grid">
-                  <section className="card card-pad">
-                    <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>{dishes.length > 1 ? recipe.title : 'Ingredients'}</h2>
-                    <p className="muted small" style={{ margin: '0 0 8px', display: 'flex', gap: 6, alignItems: 'center' }}>
-                      Serves {recipe.servings} · <IconClock /> {dishMeta(recipe.title).minutes} min
-                    </p>
-                    <ul className="check-list">
-                      {recipe.ingredients.map((i) => (
-                        <li key={i.id}>
-                          <label>
-                            <input type="checkbox" className="check" />
-                            <span>{i.name}{i.on_hand ? '' : <span className="tag coral" style={{ marginLeft: 6 }}>buy first</span>}</span>
-                            <span className="amt">{i.amount}</span>
-                          </label>
-                        </li>
-                      ))}
-                    </ul>
-                    <h3 style={{ margin: '16px 0 4px', fontSize: 16 }}>Steps</h3>
-                    <ol className="step-list">{recipe.steps.map((s, i) => <li key={i}><span>{s}</span></li>)}</ol>
-                  </section>
-                </div>
-              ))}
-            </div>
-          ) : (
+          {dishes.length ? (() => {
+            const cur = dishes[Math.min(active, dishes.length - 1)];
+            return (
+              <>
+                {dishes.length > 1 && (
+                  <div className="dish-tabs" role="tablist" aria-label="Dishes">
+                    {dishes.map((d, i) => (
+                      <button key={d.id} role="tab" aria-selected={cur.id === d.id} onClick={() => setActive(i)}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={dishMeta(d.title).photo} alt="" />
+                        <span>{d.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <section className="card card-pad" key={cur.id}>
+                  <h2 style={{ margin: '0 0 4px', fontSize: 20 }}>{cur.title}</h2>
+                  <p className="muted small" style={{ margin: '0 0 10px', display: 'flex', gap: 6, alignItems: 'center' }}>
+                    Serves {cur.servings} · <IconClock /> {dishMeta(cur.title).minutes} min
+                  </p>
+                  <h3 style={{ margin: '6px 0 2px', fontSize: 15 }}>Ingredients</h3>
+                  <ul className="check-list">
+                    {cur.ingredients.map((i) => (
+                      <li key={i.id}>
+                        <label>
+                          <input type="checkbox" className="check" />
+                          <span>{i.name}{i.on_hand ? '' : <span className="tag coral" style={{ marginLeft: 6 }}>buy first</span>}</span>
+                          <span className="amt">{i.amount}</span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                  <h3 style={{ margin: '18px 0 2px', fontSize: 15 }}>Steps</h3>
+                  <ol className="step-list">{cur.steps.map((s, i) => <li key={i}><span>{s}</span></li>)}</ol>
+                  {dishes.length > 1 && active < dishes.length - 1 && (
+                    <button className="btn ghost block" style={{ marginTop: 12 }} onClick={() => { setActive(active + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                      Next: {dishes[active + 1].title}
+                    </button>
+                  )}
+                </section>
+              </>
+            );
+          })() : (
             <p className="muted">Special request, not in the cookbook.</p>
           )}
           <p className="muted small" style={{ marginTop: 16 }}>
