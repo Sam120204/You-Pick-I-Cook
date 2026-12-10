@@ -100,10 +100,14 @@ function Cook({ householdId }: { householdId: string }) {
             </div>
           </div>
 
-          <div className="cook-note">
-            <span className="who">A note for you</span>
-            <p>{pick.note ? `“${pick.note}”` : 'No special requests tonight.'}</p>
-          </div>
+          {pick.note ? (
+            <div className="cook-note">
+              <span className="who">Her note</span>
+              <p>“{pick.note}”</p>
+            </div>
+          ) : (
+            <div className="cook-note empty"><p>No special requests tonight.</p></div>
+          )}
 
           {recipe ? (
             <div className="cook-grid">
@@ -126,7 +130,7 @@ function Cook({ householdId }: { householdId: string }) {
               </section>
               <section className="card card-pad">
                 <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>Steps</h2>
-                <ol className="step-list">{recipe.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+                <ol className="step-list">{recipe.steps.map((s, i) => <li key={i}><span>{s}</span></li>)}</ol>
               </section>
             </div>
           ) : (

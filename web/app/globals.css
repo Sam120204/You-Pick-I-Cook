@@ -310,3 +310,13 @@ textarea.input { min-height: 84px; resize: vertical; }
   .sheet .photo { aspect-ratio: 5 / 2; }
 }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, -48%) scale(.98); } to { opacity: 1; transform: translate(-50%, -50%); } }
+
+/* Cook screen fixes: single column inside the phone-width app, tidy ingredient rows */
+@media (min-width: 820px) { .cook-grid { grid-template-columns: 1fr; } }
+.check-list label { gap: 12px; padding: 4px 0; }
+.check-list .check { width: 22px; height: 22px; flex: none; margin: 0; }
+.check-list label > span:not(.amt) { flex: 1; min-width: 0; }
+.check-list .amt { flex: none; white-space: nowrap; margin-left: 12px; }
+.cook-note.empty { padding: 14px 18px; background: var(--card); border-color: var(--line); }
+.cook-note.empty p { font-family: var(--font-ui); font-style: normal; font-size: 15px; color: var(--muted); margin: 0; }
+.step-list li { font-size: 15px; line-height: 1.5; }
