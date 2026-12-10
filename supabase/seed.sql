@@ -77,14 +77,14 @@ begin
       'Use 3 cups of cold cooked rice. Break up any clumps with your hands.',
       'Slice 4 scallions, keeping the white and green parts apart. Beat 2 eggs.',
       'Heat 2 tbsp oil until shimmering. Scramble the eggs, break them into small pieces, and add the scallion whites.',
-      'Add the rice and stir-fry over high heat for 4 minutes. Season with 1½ tbsp soy sauce, then toss in the scallion greens.'
+      'Add the rice and stir-fry over high heat for 4 minutes. Season with 1 1/2 tbsp soy sauce, then toss in the scallion greens.'
     ]) on conflict (household_id, title) do update set steps = excluded.steps, servings = excluded.servings
     returning id into rid;
     delete from public.recipe_ingredients where recipe_id = rid;
     insert into public.recipe_ingredients (recipe_id, ingredient_id, amount, position)
     select rid, i.id, x.amount, x.pos from (values
       ('Rice', '3 cups cooked', 1), ('Eggs', '2', 2), ('Scallions', '4 stalks', 3),
-      ('Soy sauce', '1½ tbsp', 4), ('Cooking oil', '2 tbsp', 5)
+      ('Soy sauce', '1 1/2 tbsp', 4), ('Cooking oil', '2 tbsp', 5)
     ) as x(name, amount, pos) join public.ingredients i on i.name = x.name;
   end loop;
 end $$;

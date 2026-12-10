@@ -289,3 +289,24 @@ textarea.input { min-height: 84px; resize: vertical; }
 .review-cta { position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 35; padding: 12px 18px; background: var(--bg); border-top: 1px solid var(--line); }
 .review-cta .inner { max-width: 444px; margin: 0 auto; }
 .review-pad { padding-bottom: 150px; }
+
+/* Sheet polish: tidy bottom space, visible close button, centered dialog on wider screens */
+.sheet { padding-bottom: env(safe-area-inset-bottom); }
+.sheet .inner { padding: 20px 20px 16px; }
+.sheet .photo { aspect-ratio: 2 / 1; }
+.sheet .close { background: rgba(255, 255, 255, 0.95); color: var(--ink); z-index: 2; }
+.sheet .sticky-cta { padding: 14px 0 6px; }
+.ing-chip { gap: 4px; }
+@media (min-width: 600px) {
+  .sheet {
+    top: 50%; bottom: auto; left: 50%; right: auto;
+    width: 480px; max-width: calc(100vw - 32px); max-height: 88vh;
+    transform: translate(-50%, -50%);
+    border-radius: 24px;
+    animation: pop .22s ease;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+  }
+  .sheet .grab { display: none; }
+  .sheet .photo { aspect-ratio: 5 / 2; }
+}
+@keyframes pop { from { opacity: 0; transform: translate(-50%, -48%) scale(.98); } to { opacity: 1; transform: translate(-50%, -50%); } }

@@ -226,7 +226,7 @@ function DishSheet({ recipe, current, onClose, onSaved }: { recipe: RankedRecipe
 
       <div className="chips">
         {recipe.ingredients.map((i) => (
-          <span key={i.id} className={`ing-chip${i.on_hand ? '' : ' missing'}`}>{i.on_hand ? '✓' : '+'}&nbsp;{i.name} <small>{i.amount}</small></span>
+          <span key={i.id} className={`ing-chip${i.on_hand ? '' : ' missing'}`}><span aria-hidden>{i.on_hand ? '✓' : '+'}</span> {i.name} <small>{i.amount}</small></span>
         ))}
       </div>
       {!ready && <p className="small muted" style={{ marginTop: 8 }}>The cook would need to buy {listJoin(recipe.missing.map((x) => x.toLowerCase()))} first.</p>}
